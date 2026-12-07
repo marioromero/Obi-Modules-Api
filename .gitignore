@@ -24,6 +24,8 @@ Homestead.json
 
 /public/build
 /storage/pail
+__pycache__/
+*.pyc
 .env.backup
 .env.production
 .phpactor.json
