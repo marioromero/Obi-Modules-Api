@@ -152,7 +152,8 @@ CRM. El script detecta el destino incorrecto y aborta.
 ## Seguridad
 
 - No commitees `.env`, `.env.harness`, `.env-local`, dumps ni credenciales.
-- `.env-local` ya está trackeado y contiene credenciales históricas + la key
-  interna: es un riesgo. Rótalas y sácalo del repo cuando sea posible.
+- `.env-local` contenía credenciales históricas + la key interna. Ya está
+  ignorado y fuera del índice, pero sigue en el historial: **rota esas
+  credenciales**.
 - No imprimas `FTP_PASSWORD` ni contraseñas de BD.
 - El MCP es solo lectura; no ejecutes DML/DDL por ahí.

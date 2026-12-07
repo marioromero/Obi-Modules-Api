@@ -249,7 +249,7 @@ Lee `harness/migrations/README.md`. Resumen:
 - **`modules_statuses.json`:** incluye `Clients` y `Appointments` sin carpeta. No los uses como referencia.
 - **`StateScaffold`:** hardcodea `CaseEntityState` como cast y `Draft` como default; revisa el resultado antes de confiar en él.
 - **`phpunit.xml`:** solo fuerza `DB_CONNECTION=sqlite`; las conexiones `*_db` siguen apuntando a `.env`. **Nunca corras tests con el `.env` de producción**: usa un `.env.testing` aislado (SQLite/mocks) y transacciones. No hay QA.
-- **`.env-local` está trackeado** y contiene credenciales históricas + la key interna. Es un riesgo: no agregues más secretos ahí; recomienda rotarlas y sacarlo del repo.
+- **`.env-local`** contenía credenciales históricas + la key interna y estuvo trackeado. Ya está ignorado y fuera del índice, pero sigue en el historial de git: **rota esas credenciales**. No agregues secretos ahí.
 - **Sin PHP/Composer en esta máquina Windows:** `php artisan test` no corre aquí. Si necesitas ejecutarlo, hazlo en un entorno con PHP 8.2+ y Composer, o pide autorización para instalar.
 - **Cross-DB:** no hay FKs entre bases; las relaciones Eloquent entre conexiones funcionan, los `JOIN` no. No agregues constraints cross-database.
 
