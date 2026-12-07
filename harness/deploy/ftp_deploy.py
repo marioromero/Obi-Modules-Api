@@ -297,6 +297,14 @@ def run_remote_action(
     content = local_template.read_text(encoding="utf-8").replace("__TOKEN__", token).encode("utf-8")
     ensure_remote_dir(ftp, remote_path)
     ftp.storbinary("STOR " + remote_path, io.BytesIO(content))
+    uploaded = remote_read(ftp, remote_path)
+    if uploaded != content:
+        print("FALLO: el runner remoto no se subió correctamente.")
+        try:
+            ftp.delete(remote_path)
+        except Exception:
+            pass
+        return 1
 
     url = deploy_url.rstrip("/") + "/" + filename
     payload = {"token": token, "action": action}

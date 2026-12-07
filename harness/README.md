@@ -71,7 +71,8 @@ QA_CASES_DB_PASSWORD=...
 
 ## MCP MariaDB (solo lectura)
 
-El workspace `C:\Users\Dayshka\obitraro` tiene un `opencode.json` que registra:
+El workspace `C:\Users\Dayshka\obitraro` tiene un `opencode.json` que registra
+(usa rutas absolutas; si mueves la carpeta, actualízalas):
 
 | MCP | Perfil | Base | Uso |
 |---|---|---|---|
