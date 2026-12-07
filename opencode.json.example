@@ -5,22 +5,20 @@
     "Obi-Modules-Api/harness/README.md"
   ],
   "mcp": {
-    "servers": {
-      "mysql_obi": {
-        "type": "local",
-        "command": ["node", "Obi-Modules-Api/harness/mcp/mysql_env_mcp.cjs", "obi"],
-        "timeout": { "startup": 120000 }
-      },
-      "mysql_obi_qa": {
-        "type": "local",
-        "command": ["node", "Obi-Modules-Api/harness/mcp/mysql_env_mcp.cjs", "qa"],
-        "timeout": { "startup": 120000 }
-      },
-      "mysql_traro": {
-        "type": "local",
-        "command": ["node", "Obi-Modules-Api/harness/mcp/mysql_env_mcp.cjs", "traro"],
-        "timeout": { "startup": 120000 }
-      }
+    "mysql_obi": {
+      "type": "local",
+      "command": ["node", "Obi-Modules-Api/harness/mcp/mysql_env_mcp.cjs", "obi"],
+      "timeout": 120000
+    },
+    "mysql_obi_qa": {
+      "type": "local",
+      "command": ["node", "Obi-Modules-Api/harness/mcp/mysql_env_mcp.cjs", "qa"],
+      "timeout": 120000
+    },
+    "mysql_traro": {
+      "type": "local",
+      "command": ["node", "Obi-Modules-Api/harness/mcp/mysql_env_mcp.cjs", "traro"],
+      "timeout": 120000
     }
   }
 }
