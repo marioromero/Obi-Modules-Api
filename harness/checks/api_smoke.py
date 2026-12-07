@@ -23,6 +23,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_ENV_FILE = REPO_ROOT / "Obi-Modules" / ".env"
+HARNESS_ENV_FILE = REPO_ROOT / "Obi-Modules" / ".env.harness"
 
 PINGS = {
     "banks": "Banks",
@@ -66,7 +67,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--timeout", type=float, default=30.0)
     args = parser.parse_args(argv)
 
-    load_env_file(Path(args.env_file))
+    env_file = Path(args.env_file)
+    load_env_file(env_file)
+    if env_file.resolve() == DEFAULT_ENV_FILE.resolve():
+        load_env_file(HARNESS_ENV_FILE)
 
     base_url = (args.base_url or env("SMOKE_BASE_URL") or env("APP_URL") or env("DEPLOY_URL")).rstrip("/")
     gateway = env("API_GATEWAY_PREFIX", "api").strip("/")

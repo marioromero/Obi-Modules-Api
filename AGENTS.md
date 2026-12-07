@@ -24,7 +24,7 @@ características en este repositorio. Léelo completo antes de tocar código.
    - Sube solo los archivos de la característica; verifica SHA256; limpia cachés; ejecuta smoke test.
    - El deploy se rechaza si el destino FTP no es la API (marcador `config/api.php` + `Modules/Core/module.json`).
 3. **La base de datos remota se consulta por MCP, siempre en solo lectura.**
-   - `mysql_obi` (producción), `mysql_obi_qa` (QA) y `mysql_traro` (CRM).
+   - `mysql_obi` (producción) y `mysql_traro` (CRM).
    - Nunca `INSERT`, `UPDATE`, `DELETE`, `ALTER`, `DROP` ni `TRUNCATE` desde MCP.
 4. **Migraciones: no destructivas y solo si son inofensivas.**
    - Permitido: crear tablas nuevas en la BD del módulo, columnas nullable nuevas con guardas, índices no únicos y vistas.
@@ -132,7 +132,7 @@ Modules/<Modulo>/
 - La columna `cases.state` guarda el **FQCN** (ej. `Modules\Cases\States\Traro\Recaudacion`), no el nombre corto. No cambies valores existentes sin plan SQL.
 - Sub-estados: columnas `signature_status`, `denounce_status`, `scheduling_status`, `visit_status`, `budget_status`, `decision_status`, `payment_status`, `overall_status`; se gestionan con `transitionSubstate()` y se auditan en `case_step_logs`.
 - Helpers: `transitionTo()`, `transitionToWithComments()`, `transitionSubstate()`. Revisa `CaseEntityObserver` y `CaseEntityStepLog` antes de tocar transiciones.
-- **Regla:** cualquier cambio de estados debe incluir migración de datos segura (mapeo de valores viejos → nuevos) y pruebas con casos reales de QA. No renombres clases de estado sin plan de migración.
+- **Regla:** cualquier cambio de estados debe incluir migración de datos segura (mapeo de valores viejos → nuevos) y pruebas con datos reales de producción en solo lectura. No renombres clases de estado sin plan de migración.
 
 ---
 
@@ -143,7 +143,7 @@ Modules/<Modulo>/
 3. **Plan:** crea `harness/features/<slug>.md` desde `_template.md` con objetivo, contrato API, cambios de BD y plan de deploy.
 4. **Implementación:** sigue los patrones del módulo; no inventes estructura nueva si ya existe.
 5. **Validación:**
-   - `php artisan test` (solo con `.env.testing`/QA; nunca con el `.env` de producción).
+   - `php artisan test` (solo con un `.env.testing` aislado: SQLite/mocks; nunca con el `.env` de producción). No hay entorno QA.
    - `php -l` sobre los archivos modificados.
    - Consultas de verificación por MCP (solo lectura).
    - Si no hay PHP/Composer en la máquina, dilo explícitamente y deja los comandos exactos para ejecutar donde sí lo haya.
@@ -173,8 +173,9 @@ Modules/<Modulo>/
 ## 7. Despliegue FTP a producción
 
 - Script: `harness/deploy/ftp_deploy.py`.
-- Credenciales y destino: `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_REMOTE_ROOT`, `DEPLOY_URL` desde `Obi-Modules/.env`.
-- **Estado actual:** el único FTP disponible en el `.env` del CRM (`opencode@trarocrm.cl`) apunta al docroot del **CRM**, no al de `obi.trarocrm.cl`. El script lo detecta y aborta. Falta la cuenta FTP de la API; pídela/crea una y complétala en `.env`.
+- Credenciales y destino: `FTP_HOST`, `FTP_USER`, `FTP_PASSWORD`, `FTP_REMOTE_ROOT`, `DEPLOY_URL` desde `Obi-Modules/.env.harness` (archivo ignorado por git).
+- `Obi-Modules/.env` es la copia exacta del `.env` de producción; `.env.harness` solo agrega claves de herramienta (`MCP_DB_HOST`, `FTP_*`, `DEPLOY_URL`). Nunca se sube ninguno de los dos.
+- El destino se valida contra `config/api.php` + `Modules/Core/module.json`; si no coincide, el script aborta sin escribir.
 - El script:
   1. Verifica que el destino remoto tenga `config/api.php` y `Modules/Core/module.json` (si no, aborta).
   2. Respalda cada archivo remoto en `%TEMP%/obi-deploy-backup-*`.
@@ -196,12 +197,12 @@ Servidores MCP configurados en `opencode.json` (workspace) y lanzados por `harne
 | MCP | Perfil | Base por defecto | Uso |
 |---|---|---|---|
 | `mysql_obi` | `obi` | `grupoint_obi_cases` | Producción OBI, **solo lectura** |
-| `mysql_obi_qa` | `qa` | `grupoint_obi_cases_qa` | QA OBI, **solo lectura** |
 | `mysql_traro` | `traro` | `grupoint_traro` | CRM, **solo lectura** |
 
 - El servidor MariaDB es remoto (`tusitioexpress.cl:3306`); el usuario `grupoint_obi` puede consultar **todas** las bases `grupoint_obi_*` de producción calificando el nombre: `SELECT ... FROM grupoint_obi_users.users ...`.
-- Bases visibles: `grupoint_obi_users`, `grupoint_obi_geography`, `grupoint_obi_customers`, `grupoint_obi_cases`, `grupoint_obi_banks`, `grupoint_obi_reports`, `grupoint_obi_scheduling`, `grupoint_obi_mailing`, `grupoint_obi_configurations`, `grupoint_obi_sql_generator`, `grupoint_traro`, `grupoint_traro_QA`, `grupoint_trarocrm` y las `_qa` disponibles (`banks`, `cases`, `configurations`, `customers`, `geography`).
-- Las credenciales se leen del `.env` (`Obi-Modules/.env`); **nunca** se imprimen ni se pegan en prompts.
+- Bases de producción: `grupoint_obi_users`, `grupoint_obi_geography`, `grupoint_obi_customers`, `grupoint_obi_cases`, `grupoint_obi_banks`, `grupoint_obi_reports`, `grupoint_obi_scheduling`, `grupoint_obi_mailing`, `grupoint_obi_configurations`, `grupoint_obi_sql_generator`, `grupoint_traro`, `grupoint_trarocrm`.
+- Las credenciales se leen de `Obi-Modules/.env` (copia de producción) y `MCP_DB_HOST` de `Obi-Modules/.env.harness`; **nunca** se imprimen ni se pegan en prompts.
+- No hay entorno QA. Todo apunta a producción y es solo lectura.
 - Para diagnosticar: `SHOW TABLES`, `SHOW COLUMNS`, `SELECT ... LIMIT`, `EXPLAIN`. Para cambios de datos: prepara SQL, revisa, respalda y pide autorización; no lo ejecutes por MCP.
 
 ### Consultas seguras típicas
@@ -236,7 +237,7 @@ Lee `harness/migrations/README.md`. Resumen:
   6. índice/constraint al final,
   7. rollback.
 - **Nunca** ejecutes SQL de riesgo sin autorización explícita y sin backup verificado.
-- `ProjectReset` (`project:reset`) y `db:wipe-all` son **solo desarrollo local**. No los ejecutes contra QA ni producción.
+- `ProjectReset` (`project:reset`) y `db:wipe-all` son **solo desarrollo local**. No los ejecutes contra producción.
 
 ---
 
@@ -247,8 +248,8 @@ Lee `harness/migrations/README.md`. Resumen:
 - **Seeders:** usan `DB::table(...)` sin `connection`; pueden escribir en la conexión por defecto. Si tocas seeders, usa el modelo o `DB::connection('<modulo>_db')`.
 - **`modules_statuses.json`:** incluye `Clients` y `Appointments` sin carpeta. No los uses como referencia.
 - **`StateScaffold`:** hardcodea `CaseEntityState` como cast y `Draft` como default; revisa el resultado antes de confiar en él.
-- **`phpunit.xml`:** solo fuerza `DB_CONNECTION=sqlite`; las conexiones `*_db` siguen apuntando a `.env`. **Nunca corras tests con el `.env` de producción**: usa `.env.testing`/QA y transacciones.
-- **`.env-local` está trackeado** y contiene credenciales QA + la key interna. Es un riesgo: no agregues más secretos ahí; recomienda rotarlas y sacarlo del repo.
+- **`phpunit.xml`:** solo fuerza `DB_CONNECTION=sqlite`; las conexiones `*_db` siguen apuntando a `.env`. **Nunca corras tests con el `.env` de producción**: usa un `.env.testing` aislado (SQLite/mocks) y transacciones. No hay QA.
+- **`.env-local` está trackeado** y contiene credenciales históricas + la key interna. Es un riesgo: no agregues más secretos ahí; recomienda rotarlas y sacarlo del repo.
 - **Sin PHP/Composer en esta máquina Windows:** `php artisan test` no corre aquí. Si necesitas ejecutarlo, hazlo en un entorno con PHP 8.2+ y Composer, o pide autorización para instalar.
 - **Cross-DB:** no hay FKs entre bases; las relaciones Eloquent entre conexiones funcionan, los `JOIN` no. No agregues constraints cross-database.
 
