@@ -77,7 +77,7 @@ Las variables de entorno son `<CONEXION>_DB_HOST`, `_PORT`, `_DATABASE`, `_USERN
 
 | Módulo | Entidades / tablas principales | Notas |
 |---|---|---|
-| **Core** | `softdeletes`, vistas, UF | `BaseApiController`, `ApiResponse`, `DeletionStrategies`, DTO, servicios UF/Banco Central, `UfController`, `SoftdeleteController`, helpers RUT/ColumnMap, comando `core:sync-uf-history`. |
+| **Core** | `softdeletes`, vistas, UF | `BaseApiController`, `ApiResponse`, `DeletionStrategies`, DTO, servicios UF/Banco Central, `UfController`, `SoftdeleteController`, helpers RUT/ColumnMap, comando `uf:sync`. |
 | **Users** | `users`, `roles`, `user_statuses`, `events`, `user_logs`, `model_logs` | Auditoría de login/acciones; `LOG_MODEL_AUTH_ID`, `LOG_EVENT_*`. |
 | **Geography** | `countries`, `regions`, `provinces`, `communes`, `version_p_a`, `commune_distances` | Comando `CalculateCommuneDistances`. |
 | **Customers** | `customers`, `customer_statuses`, `tags`, `dedup_execution_log` | Vistas `v_customers_details`. |
