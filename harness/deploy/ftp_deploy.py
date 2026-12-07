@@ -48,6 +48,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 LARAVEL_ROOT = REPO_ROOT / "Obi-Modules"
 HARNESS_ROOT = REPO_ROOT / "harness"
 DEFAULT_ENV_FILE = LARAVEL_ROOT / ".env"
+HARNESS_ENV_FILE = LARAVEL_ROOT / ".env.harness"
 
 SKIP_DIRS = (
     ".git/",
@@ -350,6 +351,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--confirm-production", action="store_true", help="Confirma que se opera contra producción")
     parser.add_argument("--smoke", action="store_true", help="Ejecuta harness/checks/api_smoke.py al final")
     parser.add_argument("--dry-run", action="store_true", help="Muestra lo que haría sin conectarse")
+    parser.add_argument("--check", action="store_true", help="Conecta y verifica el destino, sin subir nada")
     parser.add_argument(
         "--verify-tls",
         action="store_true",
@@ -369,6 +371,8 @@ def main(argv: list[str]) -> int:
 
     env_file = Path(args.env_file).expanduser() if args.env_file else DEFAULT_ENV_FILE
     load_env_file(env_file)
+    if not args.env_file:
+        load_env_file(HARNESS_ENV_FILE)
 
     raw_files: list[str] = list(args.files)
     if args.from_git:
@@ -394,7 +398,7 @@ def main(argv: list[str]) -> int:
             continue
         files.append(relative)
 
-    if not files:
+    if not files and not args.check:
         print("No hay archivos para desplegar.")
         if skipped:
             print("Omitidos:")
@@ -402,13 +406,14 @@ def main(argv: list[str]) -> int:
                 print("  -", item)
         return 0
 
-    print("Archivos a desplegar:")
-    for relative in files:
-        print("  -", relative)
-    if skipped:
-        print("Omitidos:")
-        for item in skipped:
-            print("  -", item)
+    if files:
+        print("Archivos a desplegar:")
+        for relative in files:
+            print("  -", relative)
+        if skipped:
+            print("Omitidos:")
+            for item in skipped:
+                print("  -", item)
 
     if args.migrate:
         if not args.confirm_production:
@@ -468,6 +473,10 @@ def main(argv: list[str]) -> int:
             print("Faltan en el remoto:", ", ".join(missing))
             print("No se subió nada. Revisa FTP_REMOTE_ROOT o la cuenta FTP.")
             return 2
+
+        if args.check:
+            print(f"OK: destino FTP verificado ({host}:{remote_root}). No se subió nada.")
+            return 0
 
         backup_dir = Path(tempfile.gettempdir()) / (
             "obi-deploy-backup-" + datetime.now().strftime("%Y%m%d-%H%M%S")

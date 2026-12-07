@@ -45,7 +45,7 @@ Detalle:
 ## Pruebas
 
 - [ ] `php -l` de los PHP modificados
-- [ ] `php artisan test` (entorno con PHP + `.env.testing`/QA)
+- [ ] `php artisan test` (entorno con PHP + `.env.testing` aislado, SQLite/mocks)
 - [ ] Consulta MCP de verificación (solo lectura)
 - [ ] Smoke test post-deploy
 

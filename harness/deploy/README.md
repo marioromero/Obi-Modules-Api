@@ -4,11 +4,12 @@ Sube archivos al docroot Laravel de producción (`obi.trarocrm.cl`) por FTPS.
 
 ## Credenciales
 
-Se leen de `Obi-Modules/.env` (ignorado por git):
+Se leen de `Obi-Modules/.env.harness` (ignorado por git). El script carga
+primero `Obi-Modules/.env` (copia de producción) y luego `.env.harness`:
 
 ```env
-FTP_HOST=...
-FTP_USER=...
+FTP_HOST=ftp.tusitioexpress.cl
+FTP_USER=pablodev@obi.trarocrm.cl
 FTP_PASSWORD=...
 FTP_REMOTE_ROOT=/
 DEPLOY_URL=https://obi.trarocrm.cl
@@ -25,6 +26,9 @@ CRM. El script verifica que el remoto tenga `config/api.php` y
 Desde la raíz del repo (`Obi-Modules-Api/`):
 
 ```bash
+# verificar que el FTP apunta a la API (no sube nada)
+python harness/deploy/ftp_deploy.py --check
+
 # archivos explícitos, relativos a Obi-Modules/
 python harness/deploy/ftp_deploy.py Modules/Cases/app/Http/Controllers/CaseController.php
 
@@ -58,6 +62,7 @@ python harness/deploy/ftp_deploy.py --from-git origin/TraroCRM --dry-run
 | `--confirm-production` | Confirma operación contra producción |
 | `--smoke` | Corre `harness/checks/api_smoke.py` al final |
 | `--dry-run` | No conecta ni sube |
+| `--check` | Conecta y verifica el destino, sin subir nada |
 | `--verify-tls` | Valida el certificado FTPS (por defecto NO: el cert del hosting no coincide) |
 | `--insecure-http` | No valida el certificado HTTPS del runner/smoke |
 | `--allow-migrations` | Permite subir archivos de migración |

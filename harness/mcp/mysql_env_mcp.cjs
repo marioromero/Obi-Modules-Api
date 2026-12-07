@@ -7,13 +7,14 @@
  *
  * Uso:
  *   node harness/mcp/mysql_env_mcp.cjs obi
- *   node harness/mcp/mysql_env_mcp.cjs qa
  *   node harness/mcp/mysql_env_mcp.cjs traro
  *
- * Perfiles:
- *   obi    -> CASES_DB_*        (producción; puede consultar todas las grupoint_obi_*)
- *   qa     -> QA_CASES_DB_*     (QA; puede consultar las grupoint_obi_*_qa disponibles)
- *   traro  -> DB_* / TRARO_DB_* (base del CRM, solo lectura)
+ * Perfiles (solo producción):
+ *   obi    -> CASES_DB_*  (puede consultar todas las grupoint_obi_*)
+ *   traro  -> TRARO_DB_*  (base del CRM, solo lectura)
+ *
+ * Lee Obi-Modules/.env (copia exacta de producción) y, si existe,
+ * Obi-Modules/.env.harness (MCP_DB_HOST y credenciales FTP del harness).
  *
  * Si el host del perfil es local (localhost/127.0.0.1) se usa MCP_DB_HOST.
  * Esto es necesario porque el .env de producción corre en el servidor, pero
@@ -30,9 +31,12 @@ const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const LARAVEL_ROOT = path.join(REPO_ROOT, 'Obi-Modules');
 
 function envCandidates() {
+  // Orden de menor a mayor prioridad: .env de producción, overrides del
+  // harness, archivo explícito y .env del directorio actual.
   const list = [
-    process.env.MCP_ENV_FILE,
     path.join(LARAVEL_ROOT, '.env'),
+    path.join(LARAVEL_ROOT, '.env.harness'),
+    process.env.MCP_ENV_FILE,
     path.join(REPO_ROOT, '.env'),
     path.join(process.cwd(), '.env'),
   ];
@@ -69,12 +73,16 @@ function parseEnvFile(file) {
 }
 
 function loadEnv() {
+  const env = {};
+  const files = [];
   for (const file of envCandidates()) {
-    if (fs.existsSync(file)) {
-      return { file, env: parseEnvFile(file) };
+    if (!fs.existsSync(file)) {
+      continue;
     }
+    Object.assign(env, parseEnvFile(file));
+    files.push(file);
   }
-  return { file: null, env: {} };
+  return { files, env };
 }
 
 const PROFILES = {
@@ -86,21 +94,13 @@ const PROFILES = {
     user: ['CASES_DB_USERNAME'],
     password: ['CASES_DB_PASSWORD'],
   },
-  qa: {
-    label: 'OBI QA',
-    host: ['QA_CASES_DB_HOST', 'CASES_DB_HOST'],
-    port: ['QA_CASES_DB_PORT', 'CASES_DB_PORT'],
-    database: ['QA_CASES_DB_DATABASE'],
-    user: ['QA_CASES_DB_USERNAME'],
-    password: ['QA_CASES_DB_PASSWORD'],
-  },
   traro: {
     label: 'Traro CRM',
-    host: ['DB_HOST', 'TRARO_DB_HOST'],
-    port: ['DB_PORT', 'TRARO_DB_PORT'],
-    database: ['DB_DATABASE', 'TRARO_DB_DATABASE'],
-    user: ['DB_USERNAME', 'TRARO_DB_USERNAME'],
-    password: ['DB_PASSWORD', 'TRARO_DB_PASSWORD'],
+    host: ['TRARO_DB_HOST', 'DB_HOST'],
+    port: ['TRARO_DB_PORT', 'DB_PORT'],
+    database: ['TRARO_DB_DATABASE', 'DB_DATABASE'],
+    user: ['TRARO_DB_USERNAME', 'DB_USERNAME'],
+    password: ['TRARO_DB_PASSWORD', 'DB_PASSWORD'],
   },
 };
 
@@ -126,12 +126,12 @@ const profileName = (process.argv[2] || process.env.MCP_DB_PROFILE || 'obi').toL
 const profile = PROFILES[profileName];
 
 if (!profile) {
-  die(`Perfil desconocido "${profileName}". Usa "obi", "qa" o "traro".`);
+  die(`Perfil desconocido "${profileName}". Usa "obi" o "traro".`);
 }
 
-const { file: envFile, env } = loadEnv();
+const { files: envFiles, env } = loadEnv();
 
-if (!envFile) {
+if (envFiles.length === 0) {
   die('No se encontró .env. Copia el .env de producción a Obi-Modules/.env o define MCP_ENV_FILE.');
 }
 
@@ -142,7 +142,7 @@ const user = pick(env, profile.user);
 const password = pick(env, profile.password);
 
 if (!database || !user) {
-  die(`Faltan credenciales para el perfil "${profileName}" en ${path.basename(envFile)}.`);
+  die(`Faltan credenciales para el perfil "${profileName}" en ${envFiles.join(', ')}.`);
 }
 
 if (isLoopback(host)) {
@@ -166,7 +166,7 @@ const mysqlEnv = {
   MYSQL_TIMEZONE: '-04:00',
   MYSQL_CONNECT_TIMEOUT: '10000',
   MYSQL_RATE_LIMIT: '120',
-  // Solo lectura: el MCP nunca debe escribir en producción ni QA.
+  // Solo lectura: el MCP nunca debe escribir en producción.
   ALLOW_INSERT_OPERATION: 'false',
   ALLOW_UPDATE_OPERATION: 'false',
   ALLOW_DELETE_OPERATION: 'false',
@@ -176,7 +176,7 @@ const mysqlEnv = {
 
 // Log informativo por stderr (stdout está reservado para el protocolo MCP).
 process.stderr.write(
-  `[obi-mcp-mysql] perfil=${profileName} (${profile.label}) db=${database} host=${host} env=${envFile}\n`
+  `[obi-mcp-mysql] perfil=${profileName} (${profile.label}) db=${database} host=${host} env=${envFiles.join(',')}\n`
 );
 
 const isWindows = process.platform === 'win32';

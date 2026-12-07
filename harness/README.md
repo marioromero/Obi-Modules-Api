@@ -29,45 +29,34 @@ harness/
 - Python 3.10+ para deploy/smoke (probado con 3.12).
 - PHP 8.2+ y Composer **no están instalados en esta máquina Windows**; los tests
   `php artisan test` deben ejecutarse en un entorno que los tenga.
-- Acceso FTPS a `obi.trarocrm.cl` (pendiente: ver “Bloqueo actual”).
+- Acceso FTPS a `obi.trarocrm.cl` (credenciales en `Obi-Modules/.env.harness`).
 - Acceso de red al MariaDB remoto `tusitioexpress.cl:3306`.
 
 ## `.env`
 
-El archivo `Obi-Modules/.env` está en `.gitignore` y es la fuente de credenciales
-para MCP/deploy/smoke. **Nunca se commitea.**
+Hay dos archivos, ambos en `.gitignore` y **nunca** se commitean:
 
-Si existe el `.env` real de producción, debe ser copia exacta del servidor. Si no
-existe, se puede usar una copia local de trabajo, pero no se debe asumir que sus
-valores son los de producción.
-
-Variables relevantes:
+- `Obi-Modules/.env`: **copia exacta del `.env` de producción** (descargado por FTP).
+  Contiene las credenciales reales de las bases y la key interna.
+- `Obi-Modules/.env.harness`: solo claves de herramienta que **no existen en
+  producción**:
 
 ```env
-APP_URL=https://obi.trarocrm.cl
-API_GATEWAY_PREFIX=obi/api
-TRUSTED_INTERNAL_API_KEY=...
 MCP_DB_HOST=tusitioexpress.cl
 
-FTP_HOST=
-FTP_USER=
-FTP_PASSWORD=
+FTP_HOST=ftp.tusitioexpress.cl
+FTP_USER=pablodev@obi.trarocrm.cl
+FTP_PASSWORD=...
 FTP_REMOTE_ROOT=/
 DEPLOY_URL=https://obi.trarocrm.cl
-
-# Producción (una por módulo)
-CASES_DB_HOST=...
-CASES_DB_PORT=3306
-CASES_DB_DATABASE=grupoint_obi_cases
-CASES_DB_USERNAME=...
-CASES_DB_PASSWORD=...
-
-# QA (para pruebas aisladas)
-QA_CASES_DB_HOST=...
-QA_CASES_DB_DATABASE=grupoint_obi_cases_qa
-QA_CASES_DB_USERNAME=...
-QA_CASES_DB_PASSWORD=...
+SMOKE_BASE_URL=https://obi.trarocrm.cl
 ```
+
+Los scripts cargan `.env` y luego `.env.harness` (este último tiene prioridad).
+Así el `.env` de producción se mantiene idéntico y las credenciales FTP no se
+mezclan con la configuración de la aplicación.
+
+No hay entorno QA: todo apunta a producción.
 
 ## MCP MariaDB (solo lectura)
 
@@ -77,10 +66,9 @@ El workspace `C:\Users\Dayshka\obitraro` tiene un `opencode.json` que registra
 | MCP | Perfil | Base | Uso |
 |---|---|---|---|
 | `mysql_obi` | `obi` | `grupoint_obi_cases` | producción, solo lectura |
-| `mysql_obi_qa` | `qa` | `grupoint_obi_cases_qa` | QA, solo lectura |
 | `mysql_traro` | `traro` | `grupoint_traro` | CRM, solo lectura |
 
-El lanzador lee `Obi-Modules/.env` y arranca
+El lanzador lee `Obi-Modules/.env` + `.env.harness` y arranca
 `@benborla29/mcp-server-mysql` con `ALLOW_INSERT/UPDATE/DELETE/DDL=false`.
 
 Prueba manual del lanzador:
@@ -143,23 +131,28 @@ Cada característica debe tener su archivo `harness/features/<slug>.md` con:
 
 Usa `harness/features/_template.md`.
 
-## Bloqueo actual: FTP de la API
+## FTP de la API (producción)
 
-La única cuenta FTP disponible en el `.env` del CRM es
-`opencode@trarocrm.cl`, y su raíz es el docroot del **CRM**, no el de
-`obi.trarocrm.cl`. El deploy la rechaza. Falta:
+La cuenta está configurada en `Obi-Modules/.env.harness`:
 
-- `FTP_HOST` / `FTP_USER` / `FTP_PASSWORD` de la cuenta de `obi.trarocrm.cl`.
-- `FTP_REMOTE_ROOT` si la raíz FTP no es el directorio Laravel de la API.
+- Host: `ftp.tusitioexpress.cl`
+- Usuario: `pablodev@obi.trarocrm.cl`
+- Raíz FTP: el directorio Laravel de la API (tiene `artisan`, `config/api.php`
+  y `Modules/Core/module.json`).
 
-Mientras no exista, se puede trabajar, commitear, pushear y consultar la BD por
-MCP, pero **no se puede desplegar**. No uses la cuenta del CRM para “probar”:
-sobrescribirías el CRM.
+Verifica el destino sin subir nada:
+
+```bash
+python harness/deploy/ftp_deploy.py --check
+```
+
+No uses la cuenta del CRM (`opencode@trarocrm.cl`): su raíz es el docroot del
+CRM. El script detecta el destino incorrecto y aborta.
 
 ## Seguridad
 
-- No commitees `.env`, `.env-local`, dumps ni credenciales.
-- `.env-local` ya está trackeado y contiene credenciales QA + la key interna:
-  es un riesgo. Rótalas y sácalo del repo cuando sea posible.
+- No commitees `.env`, `.env.harness`, `.env-local`, dumps ni credenciales.
+- `.env-local` ya está trackeado y contiene credenciales históricas + la key
+  interna: es un riesgo. Rótalas y sácalo del repo cuando sea posible.
 - No imprimas `FTP_PASSWORD` ni contraseñas de BD.
 - El MCP es solo lectura; no ejecutes DML/DDL por ahí.
